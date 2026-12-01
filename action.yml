@@ -559,8 +559,12 @@ runs:
                 webview_dlls="arturo-src/src/extras/webview/deps/dlls/$([ "${{ env.arch }}" = "arm64" ] && echo arm64 || echo x64)"
                 cp $webview_dlls/webview.dll $webview_dlls/WebView2Loader.dll bin
 
-                # + the libraries used (& on arm64, the C++ runtime webview.dll needs)
-                runtime_dlls="sqlite3_64.dll"
+                # SQLite: compiled in, unless it's an Arturo version without the vendored amalgamation
+                if [ ! -f arturo-src/src/extras/db_connector/sqlite/sqlite3.c ]; then
+                    runtime_dlls="sqlite3_64.dll"
+                fi
+
+                # + on arm64, the C++ runtime webview.dll needs
                 if [ "${{ env.arch }}" = "arm64" ]; then
                     runtime_dlls="$runtime_dlls libc++.dll"
                 fi
