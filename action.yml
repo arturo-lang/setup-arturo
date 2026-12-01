@@ -311,10 +311,6 @@ runs:
                 sleep 5
             done
             
-            if [ "${{ env.mode }}" != "mini" ]; then
-                sudo apt-get install -y libmpfr-dev
-            fi
-
             # UI-related (not needed for noui builds)
             if [ "${{ env.mode }}" = "full" ]; then
                 sudo apt-get install -y libgtk-3-dev
@@ -357,7 +353,7 @@ runs:
 
               pkg install -y wget curl bash ca_root_nss jq
               if [ "${{ env.mode }}" = "full" ]; then
-                  pkg install -y gtk3 mpfr webkit2-gtk_41
+                  pkg install -y gtk3 webkit2-gtk_41
               fi
               
               if [ "${{ inputs.do }}" = "compile" ]; then
@@ -420,7 +416,6 @@ runs:
               p7zip
               unzip
               ${{ env.msys_pkg }}-toolchain
-              ${{ inputs.do == 'compile' && env.mode == 'full' && format('{0}-mpfr', env.msys_pkg) || '' }}
  
         ######################################
         ######################################
@@ -552,7 +547,7 @@ runs:
                 cp $webview_dlls/webview.dll $webview_dlls/WebView2Loader.dll bin
 
                 # + the libraries used, along with the C/C++ runtime of the compiler (GCC for amd64, clang for arm64)
-                runtime_dlls="$runtime_dlls libgmp-10.dll libmpfr-6.dll sqlite3_64.dll"
+                runtime_dlls="$runtime_dlls sqlite3_64.dll"
                 if [ "${{ env.arch }}" = "arm64" ]; then
                     runtime_dlls="$runtime_dlls libc++.dll libunwind.dll"
                 else
