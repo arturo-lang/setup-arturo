@@ -311,6 +311,12 @@ runs:
                 sleep 5
             done
             
+            # the current stable release (0.10.0) still links the system's MPFR
+            # TODO(#52): remove once the next stable release is out
+            if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.mode }}" != "mini" ]; then
+                sudo apt-get install -y libmpfr6
+            fi
+
             # UI-related (not needed for noui builds)
             if [ "${{ env.mode }}" = "full" ]; then
                 sudo apt-get install -y libgtk-3-dev
@@ -354,6 +360,12 @@ runs:
               pkg install -y wget curl bash ca_root_nss jq
               if [ "${{ env.mode }}" = "full" ]; then
                   pkg install -y gtk3 webkit2-gtk_41
+              fi
+
+              # the current stable release (0.10.0) still links the system's MPFR
+              # TODO(#52): remove once the next stable release is out
+              if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.mode }}" = "full" ]; then
+                  pkg install -y mpfr
               fi
               
               if [ "${{ inputs.do }}" = "compile" ]; then
