@@ -311,8 +311,10 @@ runs:
                 sleep 5
             done
             
-            if [ "${{ env.mode }}" != "mini" ]; then
-                sudo apt-get install -y libmpfr-dev
+            # the current stable release (0.10.0) still links the system's MPFR
+            # TODO(#52): remove once the next stable release is out
+            if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.mode }}" != "mini" ]; then
+                sudo apt-get install -y libmpfr6
             fi
 
             # UI-related (not needed for noui builds)
@@ -357,7 +359,13 @@ runs:
 
               pkg install -y wget curl bash ca_root_nss jq
               if [ "${{ env.mode }}" = "full" ]; then
-                  pkg install -y gtk3 mpfr webkit2-gtk_41
+                  pkg install -y gtk3 webkit2-gtk_41
+              fi
+
+              # the current stable release (0.10.0) still links the system's MPFR
+              # TODO(#52): remove once the next stable release is out
+              if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.mode }}" = "full" ]; then
+                  pkg install -y mpfr
               fi
               
               if [ "${{ inputs.do }}" = "compile" ]; then
@@ -420,7 +428,6 @@ runs:
               p7zip
               unzip
               ${{ env.msys_pkg }}-toolchain
-              ${{ inputs.do == 'compile' && env.mode == 'full' && format('{0}-mpfr', env.msys_pkg) || '' }}
  
         ######################################
         ######################################
@@ -544,19 +551,18 @@ runs:
             mkdir bin
             # runtime DLLs: from S3 (deps/amd64 or deps/arm64)
             # - fetched before building: e.g. --pgo's training run needs them too
-            runtime_dlls="libwinpthread-1.dll"
+            # (the C runtime bits arturo.exe itself needs - e.g. winpthreads - are linked statically)
+            runtime_dlls=""
 
             if [ "${{ env.mode }}" = "full" ]; then
                 # webview DLLs: straight from the Arturo repo (where the amd64 ones live under x64/)
                 webview_dlls="arturo-src/src/extras/webview/deps/dlls/$([ "${{ env.arch }}" = "arm64" ] && echo arm64 || echo x64)"
                 cp $webview_dlls/webview.dll $webview_dlls/WebView2Loader.dll bin
 
-                # + the libraries used, along with the C/C++ runtime of the compiler (GCC for amd64, clang for arm64)
-                runtime_dlls="$runtime_dlls libgmp-10.dll libmpfr-6.dll sqlite3_64.dll"
+                # + the libraries used (& on arm64, the C++ runtime webview.dll needs)
+                runtime_dlls="sqlite3_64.dll"
                 if [ "${{ env.arch }}" = "arm64" ]; then
-                    runtime_dlls="$runtime_dlls libc++.dll libunwind.dll"
-                else
-                    runtime_dlls="$runtime_dlls libgcc_s_seh-1.dll"
+                    runtime_dlls="$runtime_dlls libc++.dll"
                 fi
             fi
 
