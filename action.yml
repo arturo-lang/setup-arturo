@@ -539,19 +539,18 @@ runs:
             mkdir bin
             # runtime DLLs: from S3 (deps/amd64 or deps/arm64)
             # - fetched before building: e.g. --pgo's training run needs them too
-            runtime_dlls="libwinpthread-1.dll"
+            # (the C runtime bits arturo.exe itself needs - e.g. winpthreads - are linked statically)
+            runtime_dlls=""
 
             if [ "${{ env.mode }}" = "full" ]; then
                 # webview DLLs: straight from the Arturo repo (where the amd64 ones live under x64/)
                 webview_dlls="arturo-src/src/extras/webview/deps/dlls/$([ "${{ env.arch }}" = "arm64" ] && echo arm64 || echo x64)"
                 cp $webview_dlls/webview.dll $webview_dlls/WebView2Loader.dll bin
 
-                # + the libraries used, along with the C/C++ runtime of the compiler (GCC for amd64, clang for arm64)
-                runtime_dlls="$runtime_dlls sqlite3_64.dll"
+                # + the libraries used (& on arm64, the C++ runtime webview.dll needs)
+                runtime_dlls="sqlite3_64.dll"
                 if [ "${{ env.arch }}" = "arm64" ]; then
-                    runtime_dlls="$runtime_dlls libc++.dll libunwind.dll"
-                else
-                    runtime_dlls="$runtime_dlls libgcc_s_seh-1.dll"
+                    runtime_dlls="$runtime_dlls libc++.dll"
                 fi
             fi
 
