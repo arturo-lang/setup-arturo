@@ -35,5 +35,5 @@ jobs:
             - name: Test Arturo
               run: |
                 export ARTURO="wasmtime run --dir /::/ --env HOME --env PWD $HOME/.arturo/bin/arturo.wasm"
-                tests/verify.sh wasi wasm32 mini
+                tests/verify.sh wasi wasm32 noui
                 $ARTURO tests/test.art

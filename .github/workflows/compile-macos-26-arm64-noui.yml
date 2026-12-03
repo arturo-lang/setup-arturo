@@ -1,4 +1,4 @@
-name: Fetch
+name: Compile
 
 on:
     push:
@@ -14,21 +14,21 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-ubuntu-2204-amd64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-macos-26-arm64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    ubuntu-2204-amd64-mini:
-        runs-on: ubuntu-22.04
+    macos-26-arm64-noui:
+        runs-on: macos-26
         steps:
             - uses: actions/checkout@v6
             
             - name: Install Arturo
               uses: ./
               with: 
-                mode: mini
+                do: compile
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh linux amd64 mini
+                tests/verify.sh macos arm64 noui

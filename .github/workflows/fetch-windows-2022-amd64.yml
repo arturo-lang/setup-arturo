@@ -26,9 +26,10 @@ jobs:
             - name: Install Arturo
               uses: ./
               with: 
+                ui: true
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh windows amd64 full
+                tests/verify.sh windows amd64 ui
               shell: "msys2 {0}"

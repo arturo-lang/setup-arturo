@@ -28,9 +28,10 @@ jobs:
               with: 
                 do: compile
                 arch: arm64
+                ui: true
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh windows arm64 full
+                tests/verify.sh windows arm64 ui
               shell: "msys2 {0}"

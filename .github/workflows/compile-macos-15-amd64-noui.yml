@@ -14,12 +14,12 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-ubuntu-2404-amd64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-macos-15-amd64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    ubuntu-2404-amd64-mini:
-        runs-on: ubuntu-24.04
+    macos-15-amd64-noui:
+        runs-on: macos-15-intel
         steps:
             - uses: actions/checkout@v6
             
@@ -27,9 +27,8 @@ jobs:
               uses: ./
               with: 
                 do: compile
-                mode: mini
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh linux amd64 mini
+                tests/verify.sh macos amd64 noui

@@ -2,7 +2,7 @@
 
 EXPECTED_OS=$1
 EXPECTED_ARCH=$2
-EXPECTED_RELEASE=$3
+EXPECTED_UI=$3      # ui, or noui
 
 # how to run Arturo (e.g. for WASI builds: through a WebAssembly runtime)
 ARTURO=${ARTURO:-arturo}
@@ -10,7 +10,6 @@ ARTURO=${ARTURO:-arturo}
 echo "Testing Arturo..."
 $ARTURO -v
 $ARTURO -e "print [{os:} sys\os]"
-$ARTURO -e "print [{release:} sys\release]"
 $ARTURO -e "print [{arch:} sys\cpu\arch]"
 
 DETECTED_OS=$($ARTURO -e "print sys\os")
@@ -25,9 +24,9 @@ if [ "$DETECTED_ARCH" != "$EXPECTED_ARCH" ]; then
     exit 1
 fi
 
-DETECTED_RELEASE=$($ARTURO -e "print sys\release")
-if [ "$DETECTED_RELEASE" != "$EXPECTED_RELEASE" ]; then
-    echo "UNEXPECTED RELEASE: Expected $EXPECTED_RELEASE, got $DETECTED_RELEASE"
+DETECTED_UI=$($ARTURO tests/ui.art | tr -d '\r')
+if [ "$DETECTED_UI" != "$EXPECTED_UI" ]; then
+    echo "UNEXPECTED UI: Expected $EXPECTED_UI, got $DETECTED_UI"
     exit 1
 fi
 
@@ -37,4 +36,4 @@ if [ "$DETECTED_TIME" != "March 8 2009 7:30AM" ]; then
     exit 1
 fi
 
-echo "✓ All checks passed: $EXPECTED_OS / $EXPECTED_ARCH / $EXPECTED_RELEASE"
+echo "✓ All checks passed: $EXPECTED_OS / $EXPECTED_ARCH / $EXPECTED_UI"

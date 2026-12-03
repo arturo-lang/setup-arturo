@@ -27,60 +27,58 @@ jobs:
         strategy:
             matrix:
                 include: 
-                    - {os: linux,   arch: amd64,                        do: compile}
-                    - {os: linux,   arch: amd64,    support: legacy,    do: compile}
-                    - {os: linux,   arch: amd64,    mode: mini,         do: compile}
-                    - {os: linux,   arch: amd64,    mode: noui,         do: compile}
-                    - {os: linux,   arch: arm64,                        do: compile}
-                    - {os: linux,   arch: arm64,    support: legacy,    do: compile}
-                    - {os: linux,   arch: arm64,    mode: mini,         do: compile}
-                    - {os: linux,   arch: arm64,    mode: noui,         do: compile}
-                    - {os: freebsd, arch: amd64,                        do: compile}
-                    - {os: freebsd, arch: amd64,    mode: mini,         do: compile}
-                    - {os: freebsd, arch: arm64,                        do: compile}
-                    - {os: freebsd, arch: arm64,    mode: mini,         do: compile}
-                    - {os: macos,   arch: amd64,                        do: compile}
-                    - {os: macos,   arch: amd64,    mode: mini,         do: compile}
-                    - {os: macos,   arch: arm64,                        do: compile}
-                    - {os: macos,   arch: arm64,    mode: mini,         do: compile}
-                    - {os: windows, arch: amd64,                        do: compile}
-                    - {os: windows, arch: amd64,    mode: mini,         do: compile}
-                    - {os: windows, arch: arm64,                        do: compile}
-                    - {os: windows, arch: arm64,    mode: mini,         do: compile}
-                    - {os: web,     arch: js,       mode: mini,         do: compile}
-                    - {os: wasi,    arch: wasm32,   mode: mini,         do: compile}
+                    - {os: linux,   arch: amd64,     ui: true,                               do: compile}
+                    - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: compile}
+                    - {os: linux,   arch: amd64,                                             do: compile}
+                    - {os: linux,   arch: arm64,     ui: true,                               do: compile}
+                    - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: compile}
+                    - {os: linux,   arch: arm64,                                             do: compile}
+                    - {os: freebsd, arch: amd64,     ui: true,                               do: compile}
+                    - {os: freebsd, arch: amd64,                                             do: compile}
+                    - {os: freebsd, arch: arm64,     ui: true,                               do: compile}
+                    - {os: freebsd, arch: arm64,                                             do: compile}
+                    - {os: macos,   arch: amd64,     ui: true,                               do: compile}
+                    - {os: macos,   arch: amd64,                                             do: compile}
+                    - {os: macos,   arch: arm64,     ui: true,                               do: compile}
+                    - {os: macos,   arch: arm64,                                             do: compile}
+                    - {os: windows, arch: amd64,     ui: true,                               do: compile}
+                    - {os: windows, arch: amd64,                                             do: compile}
+                    - {os: windows, arch: arm64,     ui: true,                               do: compile}
+                    - {os: windows, arch: arm64,                                             do: compile}
+                    - {os: web,     arch: js,                                                do: compile}
+                    - {os: wasi,    arch: wasm32,                                            do: compile}
 
-                    - {os: linux,   arch: amd64,                        do: fetch,      from: latest}
-                    - {os: linux,   arch: amd64,    support: legacy,    do: fetch,      from: latest}
-                    - {os: linux,   arch: amd64,    mode: mini,         do: fetch,      from: latest}
-                    - {os: linux,   arch: arm64,                        do: fetch,      from: latest}
-                    - {os: linux,   arch: arm64,    support: legacy,    do: fetch,      from: latest}
-                    - {os: linux,   arch: arm64,    mode: mini,         do: fetch,      from: latest}
-                    - {os: freebsd, arch: amd64,                        do: fetch,      from: latest}
-                    - {os: freebsd, arch: amd64,    mode: mini,         do: fetch,      from: latest}
-                    - {os: macos,   arch: amd64,                        do: fetch,      from: latest}
-                    - {os: macos,   arch: amd64,    mode: mini,         do: fetch,      from: latest}
-                    - {os: macos,   arch: arm64,                        do: fetch,      from: latest}
-                    - {os: macos,   arch: arm64,    mode: mini,         do: fetch,      from: latest}
-                    - {os: windows, arch: amd64,                        do: fetch,      from: latest}
-                    - {os: windows, arch: amd64,    mode: mini,         do: fetch,      from: latest}
-                    - {os: web,     arch: js,       mode: mini,         do: fetch,      from: latest}
+                    - {os: linux,   arch: amd64,     ui: true,                               do: fetch,       from: latest}
+                    - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: fetch,       from: latest}
+                    - {os: linux,   arch: amd64,                                             do: fetch,       from: latest}
+                    - {os: linux,   arch: arm64,     ui: true,                               do: fetch,       from: latest}
+                    - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: fetch,       from: latest}
+                    - {os: linux,   arch: arm64,                                             do: fetch,       from: latest}
+                    - {os: freebsd, arch: amd64,     ui: true,                               do: fetch,       from: latest}
+                    - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest}
+                    - {os: macos,   arch: amd64,     ui: true,                               do: fetch,       from: latest}
+                    - {os: macos,   arch: amd64,                                             do: fetch,       from: latest}
+                    - {os: macos,   arch: arm64,     ui: true,                               do: fetch,       from: latest}
+                    - {os: macos,   arch: arm64,                                             do: fetch,       from: latest}
+                    - {os: windows, arch: amd64,     ui: true,                               do: fetch,       from: latest}
+                    - {os: windows, arch: amd64,                                             do: fetch,       from: latest}
+                    - {os: web,     arch: js,                                                do: fetch,       from: latest}
 
-                    - {os: linux,   arch: amd64,                        do: fetch,      from: stable}
-                    - {os: linux,   arch: amd64,    support: legacy,    do: fetch,      from: stable}
-                    - {os: linux,   arch: amd64,    mode: mini,         do: fetch,      from: stable}
-                    - {os: linux,   arch: arm64,                        do: fetch,      from: stable}
-                    - {os: linux,   arch: arm64,    support: legacy,    do: fetch,      from: stable}
-                    - {os: linux,   arch: arm64,    mode: mini,         do: fetch,      from: stable}
-                    - {os: freebsd, arch: amd64,                        do: fetch,      from: stable}
-                    - {os: freebsd, arch: amd64,    mode: mini,         do: fetch,      from: stable}
-                    - {os: macos,   arch: amd64,                        do: fetch,      from: stable}
-                    - {os: macos,   arch: amd64,    mode: mini,         do: fetch,      from: stable}
-                    - {os: macos,   arch: arm64,                        do: fetch,      from: stable}
-                    - {os: macos,   arch: arm64,    mode: mini,         do: fetch,      from: stable}
-                    - {os: windows, arch: amd64,                        do: fetch,      from: stable}
-                    - {os: windows, arch: amd64,    mode: mini,         do: fetch,      from: stable}
-                    - {os: web,     arch: js,       mode: mini,         do: fetch,      from: stable}
+                    - {os: linux,   arch: amd64,     ui: true,                               do: fetch,       from: stable}
+                    - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: fetch,       from: stable}
+                    - {os: linux,   arch: amd64,                                             do: fetch,       from: stable}
+                    - {os: linux,   arch: arm64,     ui: true,                               do: fetch,       from: stable}
+                    - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: fetch,       from: stable}
+                    - {os: linux,   arch: arm64,                                             do: fetch,       from: stable}
+                    - {os: freebsd, arch: amd64,     ui: true,                               do: fetch,       from: stable}
+                    - {os: freebsd, arch: amd64,                                             do: fetch,       from: stable}
+                    - {os: macos,   arch: amd64,     ui: true,                               do: fetch,       from: stable}
+                    - {os: macos,   arch: amd64,                                             do: fetch,       from: stable}
+                    - {os: macos,   arch: arm64,     ui: true,                               do: fetch,       from: stable}
+                    - {os: macos,   arch: arm64,                                             do: fetch,       from: stable}
+                    - {os: windows, arch: amd64,     ui: true,                               do: fetch,       from: stable}
+                    - {os: windows, arch: amd64,                                             do: fetch,       from: stable}
+                    - {os: web,     arch: js,                                                do: fetch,       from: stable}
                     
         defaults:
             run:
@@ -99,7 +97,7 @@ jobs:
                 token: ${{ secrets.GITHUB_TOKEN }}
                 os: ${{ matrix.os }}
                 arch: ${{ matrix.arch }}
-                mode: ${{ matrix.mode }}
+                ui: ${{ matrix.ui }}
                 support: ${{ matrix.support }}
                 src: ${{ matrix.os == 'wasi' && 'wasi-build' || '' }}
 
@@ -110,7 +108,7 @@ jobs:
                 echo "============================================================================================"
                 echo "Verifying Arturo Installation"
                 echo "============================================================================================"
-                echo "OS: ${{ matrix.os }} | Arch: ${{ matrix.arch || 'amd64' }} | Mode: ${{ matrix.mode || 'full' }} | Support: ${{ matrix.support || 'standard' }} | Action: ${{ matrix.do }}"
+                echo "OS: ${{ matrix.os }} | Arch: ${{ matrix.arch || 'amd64' }} | UI: ${{ matrix.ui || 'false' }} | Support: ${{ matrix.support || 'standard' }} | Action: ${{ matrix.do }}"
                 echo "============================================================================================"
                 
                 if [ "${{ env.arturoCanRun }}" == "true" ]; then

@@ -21,7 +21,7 @@ jobs:
     freebsd-arm64:
         strategy:
             matrix:
-                mode: [full, mini]
+                ui: [true, false]
             fail-fast: false
         runs-on: ubuntu-latest
         steps:
@@ -33,11 +33,11 @@ jobs:
                 do: compile
                 os: freebsd
                 arch: arm64
-                mode: ${{ matrix.mode }}
+                ui: ${{ matrix.ui }}
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
                 cd $GITHUB_WORKSPACE
-                bash tests/verify.sh freebsd arm64 ${{ matrix.mode }}
+                bash tests/verify.sh freebsd arm64 ${{ matrix.ui && 'ui' || 'noui' }}
               shell: freebsd {0}
