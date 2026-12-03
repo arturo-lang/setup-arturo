@@ -14,21 +14,21 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-macos-15-arm64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-windows-2025-amd64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    macos-15-arm64-mini:
-        runs-on: macos-15
+    windows-2025-amd64-noui:
+        runs-on: windows-2025
         steps:
             - uses: actions/checkout@v6
             
             - name: Install Arturo
               uses: ./
               with: 
-                mode: mini
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh macos arm64 mini
+                tests/verify.sh windows amd64 noui
+              shell: "msys2 {0}"

@@ -1,0 +1,5 @@
+; with UI or not: from sys\features
+; (or sys\release, in older versions)
+print switch key? sys "features"
+    -> switch in? 'ui sys\features -> "ui" -> "noui"
+    -> switch sys\release = 'full -> "ui" -> "noui"

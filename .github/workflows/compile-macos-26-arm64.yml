@@ -27,8 +27,9 @@ jobs:
               uses: ./
               with: 
                 do: compile
+                ui: true
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh macos arm64 full
+                tests/verify.sh macos arm64 ui

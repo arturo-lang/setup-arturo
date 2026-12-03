@@ -1,4 +1,4 @@
-name: Compile
+name: Fetch
 
 on:
     push:
@@ -14,23 +14,20 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-windows-2025-amd64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-ubuntu-2404-arm64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    windows-2025-amd64-mini:
-        runs-on: windows-2025
+    ubuntu-2404-arm64-noui:
+        runs-on: ubuntu-24.04-arm
         steps:
             - uses: actions/checkout@v6
             
             - name: Install Arturo
               uses: ./
               with: 
-                do: compile
-                mode: mini
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh windows amd64 mini
-              shell: "msys2 {0}"
+                tests/verify.sh linux arm64 noui

@@ -5,9 +5,9 @@ branding:
     color: purple
 
 inputs:
-    mode:
-        description: 'Build mode (mini, full, noui)'
-        default: 'full'
+    ui:
+        description: 'With UI or not (true, false)'
+        default: 'false'
     token:
         description: 'GITHUB_TOKEN secret'
         required: true
@@ -101,36 +101,45 @@ runs:
                 fi
             fi
 
-            if [ "${{ inputs.mode }}" != "full" ] && [ "${{ inputs.mode }}" != "" ]; then
-                detected_support="standard"
+            # With UI or not
+            detected_ui="${{ inputs.ui }}"
+            [ -z "$detected_ui" ] && detected_ui="false"
+            if [ "$detected_ui" != "true" ] && [ "$detected_ui" != "false" ]; then
+                echo "ERROR: ui has to be true or false (got: $detected_ui)"
+                exit 1
             fi
 
             # Correctly handle web/js builds
             if [ "$detected_os" = "web" ] || [ "$detected_arch" = "js" ]; then
                 detected_os="web"
-                detected_mode="mini"
-                detected_build_mode="web"
+                detected_ui="false"
                 artifact_arch="js"
                 build_arch="amd64"
             else
-                detected_mode="${{ inputs.mode }}"
-                [ -z "$detected_mode" ] && detected_mode="full"
-                detected_build_mode="$detected_mode"
                 artifact_arch="$detected_arch"
                 build_arch="$detected_arch"
             fi
+
+            # Legacy support is all about the UI (WebKit 4.0)
+            if [ "$detected_ui" != "true" ]; then
+                detected_support="standard"
+            fi
+
+            # What older Arturo versions call it: the build mode (for their
+            # build.nims & release assets) - full with UI, mini without
+            [ "$detected_ui" = "true" ] && detected_variant="full" || detected_variant="mini"
 
             # Export to environment
             echo "os=$detected_os" >> $GITHUB_ENV
             echo "arch=$build_arch" >> $GITHUB_ENV
             echo "artifact_arch=$artifact_arch" >> $GITHUB_ENV
-            echo "mode=$detected_mode" >> $GITHUB_ENV
-            echo "build_mode=$detected_build_mode" >> $GITHUB_ENV
+            echo "ui=$detected_ui" >> $GITHUB_ENV
+            echo "variant=$detected_variant" >> $GITHUB_ENV
             echo "support=$detected_support" >> $GITHUB_ENV
             echo "src=${{ inputs.src }}" >> $GITHUB_ENV
             echo "metadata=${{ inputs.metadata }}" >> $GITHUB_ENV
             echo "release=${{ inputs.release }}" >> $GITHUB_ENV
-            if [ "${{ inputs.pgo }}" = "true" ] && [ "$detected_build_mode" != "web" ]; then
+            if [ "${{ inputs.pgo }}" = "true" ] && [ "$detected_os" != "web" ]; then
                 echo "pgo=true" >> $GITHUB_ENV
             else
                 echo "pgo=false" >> $GITHUB_ENV
@@ -154,10 +163,11 @@ runs:
                 artifact_base="arturo-nightly"
             fi
             
+            # e.g. arturo-0.10.1-linux-amd64, arturo-0.10.1-linux-amd64-ui(-legacy)
             artifact_name="${artifact_base}-${{ env.os }}-${{ env.artifact_arch }}"
             
-            if [ "${{ env.mode }}" != "full" ] && [ "${{ env.mode }}" != "web" ]; then
-                artifact_name="${artifact_name}-${{ env.mode }}"
+            if [ "${{ env.ui }}" = "true" ]; then
+                artifact_name="${artifact_name}-ui"
             fi
             
             if [ "${{ env.support }}" = "legacy" ]; then
@@ -190,7 +200,7 @@ runs:
             echo "Target OS:        ${{ env.os }}"
             echo "Target Arch:      ${{ env.arch }}"
             echo "Artifact Arch:    ${{ env.artifact_arch }}"
-            echo "Build Mode:       ${{ env.mode }}"
+            echo "UI:               ${{ env.ui == 'true' && 'yes' || 'no' }}"
             echo "Support Level:    ${{ env.support }}"
             echo "Source Ref:       ${{ env.src != '' && env.src || '(latest)' }}"
             echo "Metadata:         ${{ env.metadata != '' && env.metadata || '(none)' }}"
@@ -247,9 +257,9 @@ runs:
             REPO="${{ inputs.from == 'stable' && 'arturo-lang/arturo' || 'arturo-lang/nightly' }}"
             echo "Fetching latest release from $REPO..."
             
-            LATEST_RELEASE=$(curl -s -H "Authorization: token ${{ inputs.token }}" \
-              "https://api.github.com/repos/${REPO}/releases/latest" | \
-              jq -r '.tag_name')
+            RELEASE_JSON=$(curl -s -H "Authorization: token ${{ inputs.token }}" \
+              "https://api.github.com/repos/${REPO}/releases/latest")
+            LATEST_RELEASE=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
             
             if [ -z "$LATEST_RELEASE" ] || [ "$LATEST_RELEASE" = "null" ]; then
                 echo "ERROR: Could not find latest release in $REPO"
@@ -268,8 +278,22 @@ runs:
                 FULL_ARTIFACT_NAME="arturo-nightly.${VERSION}-${{ env.os }}-${{ env.artifact_arch }}"
             fi
             
-            [ "${{ env.mode }}" != "full" ] && [ "${{ env.mode }}" != "web" ] && FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME}-${{ env.mode }}"
-            [ "${{ env.support }}" = "legacy" ] && FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME}-legacy"
+            # Current naming: nothing for builds without UI, -ui for the ones with
+            NEW_NAME="$FULL_ARTIFACT_NAME"
+            [ "${{ env.ui }}" = "true" ] && NEW_NAME="${NEW_NAME}-ui"
+            [ "${{ env.support }}" = "legacy" ] && NEW_NAME="${NEW_NAME}-legacy"
+
+            # Older releases: nothing for full builds, -mini for the rest
+            OLD_NAME="$FULL_ARTIFACT_NAME"
+            [ "${{ env.variant }}" != "full" ] && OLD_NAME="${OLD_NAME}-${{ env.variant }}"
+            [ "${{ env.support }}" = "legacy" ] && OLD_NAME="${OLD_NAME}-legacy"
+
+            # (which one it is: whether the release has any -ui assets)
+            if echo "$RELEASE_JSON" | jq -e '[.assets[].name | select(test("-ui(-legacy)?\\.zip$"))] | length > 0' > /dev/null; then
+                FULL_ARTIFACT_NAME="$NEW_NAME"
+            else
+                FULL_ARTIFACT_NAME="$OLD_NAME"
+            fi
             
             echo "artifact_name=$FULL_ARTIFACT_NAME" >> $GITHUB_OUTPUT
             echo "Artifact to download: $FULL_ARTIFACT_NAME"
@@ -313,12 +337,12 @@ runs:
             
             # the current stable release (0.10.0) still links the system's MPFR
             # TODO(#52): remove once the next stable release is out
-            if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.mode }}" != "mini" ]; then
+            if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.variant }}" != "mini" ]; then
                 sudo apt-get install -y libmpfr6
             fi
 
-            # UI-related (not needed for noui builds)
-            if [ "${{ env.mode }}" = "full" ]; then
+            # UI-related (only for builds with UI)
+            if [ "${{ env.ui }}" = "true" ]; then
                 sudo apt-get install -y libgtk-3-dev
                 
                 if [ "${{ env.support }}" = "legacy" ]; then
@@ -358,19 +382,19 @@ runs:
               pkg update -f
 
               pkg install -y wget curl bash ca_root_nss jq
-              if [ "${{ env.mode }}" = "full" ]; then
+              if [ "${{ env.ui }}" = "true" ]; then
                   pkg install -y gtk3 webkit2-gtk_41
               fi
 
               # the current stable release (0.10.0) still links the system's MPFR
               # TODO(#52): remove once the next stable release is out
-              if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.mode }}" = "full" ]; then
+              if [ "${{ inputs.do }}" = "fetch" ] && [ "${{ inputs.from }}" = "stable" ] && [ "${{ env.ui }}" = "true" ]; then
                   pkg install -y mpfr
               fi
               
               if [ "${{ inputs.do }}" = "compile" ]; then
                   pkg install -y nim git
-                  if [ "${{ env.mode }}" = "full" ]; then
+                  if [ "${{ env.ui }}" = "true" ]; then
                       pkg install -y pkgconf
                   fi
               fi
@@ -389,7 +413,8 @@ runs:
                   fi
                   ${{ env.metadata != '' && format('echo "{0}" > version/metadata', env.metadata) || '' }}
                   export PATH="/usr/local/nim/bin/:$PATH"
-                  ./build.nims --install --mode ${{ env.build_mode }} --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}
+                  # (--ui/--web, or --mode for older Arturo versions)
+                  ./build.nims --install $(grep -q 'hasFlag("ui")' build.nims && echo "${{ env.os == 'web' && '--web' || (env.ui == 'true' && '--ui' || '') }}" || echo "--mode ${{ env.os == 'web' && 'web' || env.variant }}") --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}
                   cd ..
                   cp -r $HOME/.arturo/bin/* /usr/local/bin/
                   rm -rf arturo-src
@@ -536,7 +561,8 @@ runs:
           if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web')
           run: |
             cd arturo-src
-            ./build.nims --install --mode ${{ env.build_mode }} --arch ${{ env.arch }} --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}
+            # (--ui/--web, or --mode for older Arturo versions)
+            ./build.nims --install $(grep -q 'hasFlag("ui")' build.nims && echo "${{ env.os == 'web' && '--web' || (env.ui == 'true' && '--ui' || '') }}" || echo "--mode ${{ env.os == 'web' && 'web' || env.variant }}") --arch ${{ env.arch }} --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}
             
             echo "$HOME/.arturo/bin" >> $GITHUB_PATH
             echo "arturoDistPath=$HOME/.arturo/bin" >> $GITHUB_ENV
@@ -554,19 +580,23 @@ runs:
             # (the C runtime bits arturo.exe itself needs - e.g. winpthreads - are linked statically)
             runtime_dlls=""
 
-            if [ "${{ env.mode }}" = "full" ]; then
-                # webview DLLs: straight from the Arturo repo (where the amd64 ones live under x64/)
-                webview_dlls="arturo-src/src/extras/webview/deps/dlls/$([ "${{ env.arch }}" = "arm64" ] && echo arm64 || echo x64)"
-                cp $webview_dlls/webview.dll $webview_dlls/WebView2Loader.dll bin
+            if [ "${{ env.ui }}" = "true" ]; then
+                # webview: compiled into arturo.exe, unless it's an Arturo version
+                # that still links it as DLLs (straight from the Arturo repo,
+                # where the amd64 ones live under x64/)
+                if [ ! -f arturo-src/src/extras/webview/webview.cc ]; then
+                    webview_dlls="arturo-src/src/extras/webview/deps/dlls/$([ "${{ env.arch }}" = "arm64" ] && echo arm64 || echo x64)"
+                    cp $webview_dlls/webview.dll $webview_dlls/WebView2Loader.dll bin
+
+                    # + on arm64, the C++ runtime webview.dll needs
+                    if [ "${{ env.arch }}" = "arm64" ]; then
+                        runtime_dlls="libc++.dll"
+                    fi
+                fi
 
                 # SQLite: compiled in, unless it's an Arturo version without the vendored amalgamation
                 if [ ! -f arturo-src/src/extras/db_connector/sqlite/sqlite3.c ]; then
-                    runtime_dlls="sqlite3_64.dll"
-                fi
-
-                # + on arm64, the C++ runtime webview.dll needs
-                if [ "${{ env.arch }}" = "arm64" ]; then
-                    runtime_dlls="$runtime_dlls libc++.dll"
+                    runtime_dlls="$runtime_dlls sqlite3_64.dll"
                 fi
             fi
 
@@ -580,7 +610,8 @@ runs:
 
             cd arturo-src
 
-            ./build.nims --install --mode ${{ env.mode }} --arch ${{ env.arch }} --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}
+            # (--ui, or --mode for older Arturo versions)
+            ./build.nims --install $(grep -q 'hasFlag("ui")' build.nims && echo "${{ env.os == 'web' && '--web' || (env.ui == 'true' && '--ui' || '') }}" || echo "--mode ${{ env.os == 'web' && 'web' || env.variant }}") --arch ${{ env.arch }} --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}
             cd ..
 
             cp arturo-src/bin/arturo.exe bin
