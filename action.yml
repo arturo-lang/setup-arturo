@@ -174,10 +174,11 @@ runs:
                 artifact_base="arturo-nightly"
             fi
             
+            # e.g. arturo-0.10.1-linux-amd64, arturo-0.10.1-linux-amd64-ui(-legacy)
             artifact_name="${artifact_base}-${{ env.os }}-${{ env.artifact_arch }}"
             
-            if [ "${{ env.variant }}" != "full" ]; then
-                artifact_name="${artifact_name}-${{ env.variant }}"
+            if [ "${{ env.ui }}" = "true" ]; then
+                artifact_name="${artifact_name}-ui"
             fi
             
             if [ "${{ env.support }}" = "legacy" ]; then
@@ -267,9 +268,9 @@ runs:
             REPO="${{ inputs.from == 'stable' && 'arturo-lang/arturo' || 'arturo-lang/nightly' }}"
             echo "Fetching latest release from $REPO..."
             
-            LATEST_RELEASE=$(curl -s -H "Authorization: token ${{ inputs.token }}" \
-              "https://api.github.com/repos/${REPO}/releases/latest" | \
-              jq -r '.tag_name')
+            RELEASE_JSON=$(curl -s -H "Authorization: token ${{ inputs.token }}" \
+              "https://api.github.com/repos/${REPO}/releases/latest")
+            LATEST_RELEASE=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
             
             if [ -z "$LATEST_RELEASE" ] || [ "$LATEST_RELEASE" = "null" ]; then
                 echo "ERROR: Could not find latest release in $REPO"
@@ -288,8 +289,22 @@ runs:
                 FULL_ARTIFACT_NAME="arturo-nightly.${VERSION}-${{ env.os }}-${{ env.artifact_arch }}"
             fi
             
-            [ "${{ env.variant }}" != "full" ] && FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME}-${{ env.variant }}"
-            [ "${{ env.support }}" = "legacy" ] && FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME}-legacy"
+            # Current naming: nothing for builds without UI, -ui for the ones with
+            NEW_NAME="$FULL_ARTIFACT_NAME"
+            [ "${{ env.ui }}" = "true" ] && NEW_NAME="${NEW_NAME}-ui"
+            [ "${{ env.support }}" = "legacy" ] && NEW_NAME="${NEW_NAME}-legacy"
+
+            # Older releases: nothing for full builds, -mini (or -noui) for the rest
+            OLD_NAME="$FULL_ARTIFACT_NAME"
+            [ "${{ env.variant }}" != "full" ] && OLD_NAME="${OLD_NAME}-${{ env.variant }}"
+            [ "${{ env.support }}" = "legacy" ] && OLD_NAME="${OLD_NAME}-legacy"
+
+            # (which one it is: whether the release has any -ui assets)
+            if echo "$RELEASE_JSON" | jq -e '[.assets[].name | select(test("-ui(-legacy)?\\.zip$"))] | length > 0' > /dev/null; then
+                FULL_ARTIFACT_NAME="$NEW_NAME"
+            else
+                FULL_ARTIFACT_NAME="$OLD_NAME"
+            fi
             
             echo "artifact_name=$FULL_ARTIFACT_NAME" >> $GITHUB_OUTPUT
             echo "Artifact to download: $FULL_ARTIFACT_NAME"
