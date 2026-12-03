@@ -59,7 +59,7 @@ jobs:
 ```
 
 > [!CAUTION]
-> Pre-built MINI binaries on `ubuntu-22.04-arm` (ARM64) don't work well!
+> Pre-built binaries without UI on `ubuntu-22.04-arm` (ARM64) don't work well!
 >
 > In general, it's recommended to use the latest runners (ubuntu-latest, macos-latest, windows-latest) for best compatibility.
 
@@ -77,13 +77,13 @@ jobs:
     strategy:
       matrix:
         include: 
-          - {os: linux,   arch: amd64, mode: full}
-          - {os: linux,   arch: arm64, mode: mini}
-          - {os: windows, arch: amd64, mode: full}
-          - {os: windows, arch: arm64, mode: full, do: compile}
-          - {os: macos,   arch: amd64, mode: full}
-          - {os: macos,   arch: arm64, mode: full}
-          - {os: freebsd, arch: amd64, mode: full}
+          - {os: linux,   arch: amd64}
+          - {os: linux,   arch: arm64, ui: false}
+          - {os: windows, arch: amd64}
+          - {os: windows, arch: arm64, do: compile}
+          - {os: macos,   arch: amd64}
+          - {os: macos,   arch: arm64}
+          - {os: freebsd, arch: amd64}
           - {os: web}
 
     defaults:
@@ -103,7 +103,7 @@ jobs:
           do: ${{ matrix.do || 'fetch' }}
           os: ${{ matrix.os }}
           arch: ${{ matrix.arch }}
-          mode: ${{ matrix.mode }}
+          ui: ${{ matrix.ui }}
       
       - name: Test
         run: arturo tests/test.art
@@ -121,7 +121,6 @@ jobs:
     token: ${{ secrets.GITHUB_TOKEN }}
     do: compile
     src: main              # or specific branch/tag/commit
-    mode: full
     create_artifact: true
     artifact_version: "0.9.85"
 ```
@@ -143,10 +142,11 @@ jobs:
 | `token` | GitHub token | *required* | Use `${{ secrets.GITHUB_TOKEN }}` |
 | `do` | `fetch`, `compile` | `fetch` | Fetch release or compile from source |
 | `from` | `latest`, `stable` | `stable` | Source repository for fetch mode (`latest` = nightly builds) |
-| `mode` | `mini`, `full`, `noui` | `full` | Build configuration (`noui`: full, minus the UI - compile mode only) |
+| `ui` | `true`, `false` | `true` | With UI (`webview`, dialogs, clipboard) or without - see below |
+| `mode` | `mini`, `full`, `noui` | - | *Deprecated*: use `ui` instead (`full` = `ui: true`; `mini`, `noui` = `ui: false`) |
 | `os` | `linux`, `windows`, `macos`, `freebsd`, `web` | auto-detect | Target platform |
 | `arch` | `amd64`, `arm64`, `js` | auto-detect | Target architecture |
-| `support` | `standard`, `legacy` | auto-detect | For older Ubuntu systems (webkit 4.0 vs 4.1) |
+| `support` | `standard`, `legacy` | auto-detect | For older Ubuntu systems (webkit 4.0 vs 4.1) - builds with UI only |
 | `src` | branch/tag/commit | latest | Specific Arturo version (compile mode) |
 | `metadata` | string | - | Build metadata (compile mode) |
 | `create_artifact` | `true`, `false` | `false` | Upload build artifact |
@@ -158,20 +158,21 @@ jobs:
 
 ## Supported Platforms
 
-| OS | Architecture | Mode | Fetch | Compile | Runner |
-|----|--------------|------|:-----:|:-------:|--------|
-| Linux | amd64, arm64 | mini, full | ✅ | ✅ | ubuntu-latest, ubuntu-22.04, ubuntu-24.04-arm, ubuntu-24.04 |
-| Linux | amd64, arm64 | noui | ❌ | ✅ | ubuntu-latest, ubuntu-24.04, ubuntu-24.04-arm |
-| Windows | amd64 | mini, full | ✅ | ✅ | windows-latest |
-| Windows | arm64 | mini, full | ❌ | ✅ | windows-11-arm |
-| macOS | amd64, arm64 | mini, full | ✅ | ✅ | macOS-15-intel, macos-latest |
-| FreeBSD | amd64 | mini, full | ✅ | ✅ | ubuntu-latest (via VM) |
-| FreeBSD | arm64 | mini, full | ❌ | ✅ | ubuntu-latest (via VM, emulated - slow) |
-| Web | js | mini | ✅ | ✅ | ubuntu-latest |
+| OS | Architecture | UI | Fetch | Compile | Runner |
+|----|--------------|----|:-----:|:-------:|--------|
+| Linux | amd64, arm64 | with, without | ✅ | ✅ | ubuntu-latest, ubuntu-22.04, ubuntu-24.04-arm, ubuntu-24.04 |
+| Windows | amd64 | with, without | ✅ | ✅ | windows-latest |
+| Windows | arm64 | with, without | ❌ | ✅ | windows-11-arm |
+| macOS | amd64, arm64 | with, without | ✅ | ✅ | macOS-15-intel, macos-latest |
+| FreeBSD | amd64 | with, without | ✅ | ✅ | ubuntu-latest (via VM) |
+| FreeBSD | arm64 | with, without | ❌ | ✅ | ubuntu-latest (via VM, emulated - slow) |
+| Web | js | without | ✅ | ✅ | ubuntu-latest |
 
 > [!NOTE]
-> ### No-UI builds
-> `mode: noui` (Linux only) is a full build without anything UI-related (`webview`, dialogs & clipboard): that means no GTK/WebKit to install - nor to link against. It's meant for headless setups (servers, containers, CI) where everything else of the full build is still wanted. For now, it's available in compile mode only (`do: compile`).
+> ### Builds without UI
+> `ui: false` gives you Arturo without anything UI-related (`webview`, dialogs & clipboard) - and everything else: that means no GTK/WebKit to install (nor to link against), and a single binary with no dependencies at all. It's meant for headless setups (servers, containers, CI).
+>
+> `mode` (`mini`, `full`, `noui`) still works for now, but it's deprecated: newer Arturo versions have no build modes anymore, just native builds - with UI or without.
 
 > [!NOTE]
 > ### Windows on ARM
