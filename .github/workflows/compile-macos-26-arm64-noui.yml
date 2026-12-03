@@ -27,7 +27,6 @@ jobs:
               uses: ./
               with: 
                 do: compile
-                ui: false
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo

@@ -26,7 +26,6 @@ jobs:
             - name: Install Arturo
               uses: ./
               with: 
-                ui: false
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo

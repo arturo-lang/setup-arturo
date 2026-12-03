@@ -28,7 +28,6 @@ jobs:
               with: 
                 do: compile
                 arch: arm64
-                ui: false
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
