@@ -146,7 +146,7 @@ jobs:
 | `ui` | `true`, `false` | `false` | With UI (`webview`, dialogs, clipboard) or without - see below |
 | `os` | `linux`, `windows`, `macos`, `freebsd`, `web` | auto-detect | Target platform |
 | `arch` | `amd64`, `arm64`, `js` | auto-detect | Target architecture |
-| `support` | `standard`, `legacy` | auto-detect | For older Ubuntu systems (webkit 4.0 vs 4.1) - builds with UI only |
+| `support` | `standard`, `legacy` | auto-detect | For older Linux systems (built on Ubuntu 22.04: older glibc &, with UI, WebKit 4.0) |
 | `src` | branch/tag/commit | latest | Specific Arturo version (compile mode) |
 | `metadata` | string | - | Build metadata (compile mode) |
 | `create_artifact` | `true`, `false` | `false` | Upload build artifact |
@@ -188,7 +188,7 @@ jobs:
 
 > [!NOTE] 
 > ### Legacy Support
-> For older Ubuntu runners (< 24.04), the action automatically detects and uses WebKit 4.0 instead of 4.1. You can also explicitly set `support: legacy` to force this behavior.
+> For older Ubuntu runners (< 24.04), the action automatically detects and uses the legacy builds: built against an older glibc and - for builds with UI - WebKit 4.0 instead of 4.1. You can also explicitly set `support: legacy` to force this behavior (on Linux). When fetching from a release that has no such build without UI, the standard one is used.
 
 ---
 
