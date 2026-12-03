@@ -7,10 +7,7 @@ branding:
 inputs:
     ui:
         description: 'With UI or not (true, false)'
-        default: 'true'
-    mode:
-        description: 'Deprecated: use ui instead (full = ui: true, mini/noui = ui: false)'
-        default: ''
+        default: 'false'
     token:
         description: 'GITHUB_TOKEN secret'
         required: true
@@ -104,15 +101,9 @@ runs:
                 fi
             fi
 
-            # With UI or not: from `ui`, or the deprecated `mode`
+            # With UI or not
             detected_ui="${{ inputs.ui }}"
-            [ -z "$detected_ui" ] && detected_ui="true"
-            detected_variant=""
-            if [ -n "${{ inputs.mode }}" ]; then
-                echo "::warning title=setup-arturo::'mode' is deprecated: use 'ui' instead (mode: full = ui: true, mode: mini/noui = ui: false)"
-                detected_variant="${{ inputs.mode }}"
-                [ "$detected_variant" = "full" ] && detected_ui="true" || detected_ui="false"
-            fi
+            [ -z "$detected_ui" ] && detected_ui="false"
             if [ "$detected_ui" != "true" ] && [ "$detected_ui" != "false" ]; then
                 echo "ERROR: ui has to be true or false (got: $detected_ui)"
                 exit 1
@@ -134,11 +125,9 @@ runs:
                 detected_support="standard"
             fi
 
-            # What release assets & artifacts are still named after:
-            # nothing for the ones with UI, -mini for the ones without
-            if [ -z "$detected_variant" ]; then
-                [ "$detected_ui" = "true" ] && detected_variant="full" || detected_variant="mini"
-            fi
+            # What older Arturo versions call it: the build mode (for their
+            # build.nims & release assets) - full with UI, mini without
+            [ "$detected_ui" = "true" ] && detected_variant="full" || detected_variant="mini"
 
             # Export to environment
             echo "os=$detected_os" >> $GITHUB_ENV
@@ -294,7 +283,7 @@ runs:
             [ "${{ env.ui }}" = "true" ] && NEW_NAME="${NEW_NAME}-ui"
             [ "${{ env.support }}" = "legacy" ] && NEW_NAME="${NEW_NAME}-legacy"
 
-            # Older releases: nothing for full builds, -mini (or -noui) for the rest
+            # Older releases: nothing for full builds, -mini for the rest
             OLD_NAME="$FULL_ARTIFACT_NAME"
             [ "${{ env.variant }}" != "full" ] && OLD_NAME="${OLD_NAME}-${{ env.variant }}"
             [ "${{ env.support }}" = "legacy" ] && OLD_NAME="${OLD_NAME}-legacy"
