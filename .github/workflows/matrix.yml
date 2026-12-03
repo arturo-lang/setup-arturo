@@ -29,9 +29,11 @@ jobs:
                 include: 
                     - {os: linux,   arch: amd64,     ui: true,                               do: compile}
                     - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: compile}
+                    - {os: linux,   arch: amd64,                   support: legacy,          do: compile}
                     - {os: linux,   arch: amd64,                                             do: compile}
                     - {os: linux,   arch: arm64,     ui: true,                               do: compile}
                     - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: compile}
+                    - {os: linux,   arch: arm64,                   support: legacy,          do: compile}
                     - {os: linux,   arch: arm64,                                             do: compile}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: compile}
                     - {os: freebsd, arch: amd64,                                             do: compile}
@@ -49,9 +51,11 @@ jobs:
 
                     - {os: linux,   arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: fetch,       from: latest}
+                    - {os: linux,   arch: amd64,                   support: legacy,          do: fetch,       from: latest}
                     - {os: linux,   arch: amd64,                                             do: fetch,       from: latest}
                     - {os: linux,   arch: arm64,     ui: true,                               do: fetch,       from: latest}
                     - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: fetch,       from: latest}
+                    - {os: linux,   arch: arm64,                   support: legacy,          do: fetch,       from: latest}
                     - {os: linux,   arch: arm64,                                             do: fetch,       from: latest}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest}
@@ -65,9 +69,11 @@ jobs:
 
                     - {os: linux,   arch: amd64,     ui: true,                               do: fetch,       from: stable}
                     - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: fetch,       from: stable}
+                    - {os: linux,   arch: amd64,                   support: legacy,          do: fetch,       from: stable}
                     - {os: linux,   arch: amd64,                                             do: fetch,       from: stable}
                     - {os: linux,   arch: arm64,     ui: true,                               do: fetch,       from: stable}
                     - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: fetch,       from: stable}
+                    - {os: linux,   arch: arm64,                   support: legacy,          do: fetch,       from: stable}
                     - {os: linux,   arch: arm64,                                             do: fetch,       from: stable}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: fetch,       from: stable}
                     - {os: freebsd, arch: amd64,                                             do: fetch,       from: stable}
