@@ -30,4 +30,4 @@ jobs:
 
             - name: Test Arturo
               run: |
-                tests/verify.sh macos amd64 full
+                tests/verify.sh macos amd64 ui

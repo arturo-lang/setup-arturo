@@ -14,11 +14,11 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-windows-2022-amd64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-windows-2022-amd64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    windows-2022-amd64-mini:
+    windows-2022-amd64-noui:
         runs-on: windows-2022
         steps:
             - uses: actions/checkout@v6
@@ -27,10 +27,10 @@ jobs:
               uses: ./
               with: 
                 do: compile
-                mode: mini
+                ui: false
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh windows amd64 mini
+                tests/verify.sh windows amd64 noui
               shell: "msys2 {0}"

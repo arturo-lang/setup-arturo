@@ -14,11 +14,11 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-macos-15-amd64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-macos-15-amd64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    macos-15-amd64-mini:
+    macos-15-amd64-noui:
         runs-on: macos-15-intel
         steps:
             - uses: actions/checkout@v6
@@ -26,9 +26,9 @@ jobs:
             - name: Install Arturo
               uses: ./
               with: 
-                mode: mini
+                ui: false
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh macos amd64 mini
+                tests/verify.sh macos amd64 noui

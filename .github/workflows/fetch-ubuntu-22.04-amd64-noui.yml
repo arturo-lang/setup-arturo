@@ -14,11 +14,11 @@ on:
     workflow_dispatch:
 
 concurrency: 
-    group: ${{ github.workflow }}-ubuntu-2204-amd64-mini-${{ github.ref }}
+    group: ${{ github.workflow }}-ubuntu-2204-amd64-noui-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    ubuntu-2204-amd64-mini:
+    ubuntu-2204-amd64-noui:
         runs-on: ubuntu-22.04
         steps:
             - uses: actions/checkout@v6
@@ -26,9 +26,9 @@ jobs:
             - name: Install Arturo
               uses: ./
               with: 
-                mode: mini
+                ui: false
                 token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test Arturo
               run: |
-                tests/verify.sh linux amd64 mini
+                tests/verify.sh linux amd64 noui

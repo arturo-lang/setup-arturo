@@ -30,4 +30,4 @@ jobs:
 
             - name: Test Arturo
               run: |
-                tests/verify.sh linux amd64 full
+                tests/verify.sh linux amd64 ui
