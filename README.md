@@ -78,7 +78,8 @@ jobs:
       matrix:
         include: 
           - {os: linux,   arch: amd64}
-          - {os: linux,   arch: arm64, ui: false}
+          - {os: linux,   arch: amd64, ui: true}
+          - {os: linux,   arch: arm64}
           - {os: windows, arch: amd64}
           - {os: windows, arch: arm64, do: compile}
           - {os: macos,   arch: amd64}
@@ -142,8 +143,7 @@ jobs:
 | `token` | GitHub token | *required* | Use `${{ secrets.GITHUB_TOKEN }}` |
 | `do` | `fetch`, `compile` | `fetch` | Fetch release or compile from source |
 | `from` | `latest`, `stable` | `stable` | Source repository for fetch mode (`latest` = nightly builds) |
-| `ui` | `true`, `false` | `true` | With UI (`webview`, dialogs, clipboard) or without - see below |
-| `mode` | `mini`, `full`, `noui` | - | *Deprecated*: use `ui` instead (`full` = `ui: true`; `mini`, `noui` = `ui: false`) |
+| `ui` | `true`, `false` | `false` | With UI (`webview`, dialogs, clipboard) or without - see below |
 | `os` | `linux`, `windows`, `macos`, `freebsd`, `web` | auto-detect | Target platform |
 | `arch` | `amd64`, `arm64`, `js` | auto-detect | Target architecture |
 | `support` | `standard`, `legacy` | auto-detect | For older Ubuntu systems (webkit 4.0 vs 4.1) - builds with UI only |
@@ -169,10 +169,10 @@ jobs:
 | Web | js | without | ✅ | ✅ | ubuntu-latest |
 
 > [!NOTE]
-> ### Builds without UI
-> `ui: false` gives you Arturo without anything UI-related (`webview`, dialogs & clipboard) - and everything else: that means no GTK/WebKit to install (nor to link against), and a single binary with no dependencies at all. It's meant for headless setups (servers, containers, CI).
+> ### With UI, or without
+> By default, you get Arturo without anything UI-related (`webview`, dialogs & clipboard) - and with everything else: a single binary, with no dependencies at all.
 >
-> `mode` (`mini`, `full`, `noui`) still works for now, but it's deprecated: newer Arturo versions have no build modes anymore, just native builds - with UI or without.
+> With `ui: true`, you get the UI features too - along with what they need: GTK/WebKit on Linux & FreeBSD (installed by the action), WebView2 on Windows (already there), WebKit on macOS (already there).
 
 > [!NOTE]
 > ### Windows on ARM
