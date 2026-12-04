@@ -24,7 +24,7 @@ inputs:
         description: 'Target OS (linux, windows, macos, freebsd, web)'
         default: 'linux'
     support:
-        description: 'Build support level (empty=standard, legacy=older systems)'
+        description: 'Build support level (empty=standard, legacy=older systems, musl=fully static - Linux only, without UI)'
         default: 'standard'
     create_artifact:
         description: 'Whether to create and upload artifact'
@@ -125,6 +125,16 @@ runs:
             if [ "$detected_os" != "linux" ]; then
                 detected_support="standard"
             fi
+            case "$detected_support" in
+                standard|legacy|musl) ;;
+                *) echo "ERROR: support has to be standard, legacy or musl (got: $detected_support)"; exit 1;;
+            esac
+
+            # musl builds: fully static (& no FFI) - so, no UI there either
+            if [ "$detected_support" = "musl" ] && [ "$detected_ui" = "true" ]; then
+                echo "ERROR: musl builds can't have UI"
+                exit 1
+            fi
 
             # What older Arturo versions call it: the build mode (for their
             # build.nims & release assets) - full with UI, mini without
@@ -164,7 +174,7 @@ runs:
                 artifact_base="arturo-nightly"
             fi
             
-            # e.g. arturo-0.10.1-linux-amd64, arturo-0.10.1-linux-amd64-ui(-legacy)
+            # e.g. arturo-0.10.1-linux-amd64, arturo-0.10.1-linux-amd64-ui(-legacy), arturo-0.10.1-linux-amd64-musl
             artifact_name="${artifact_base}-${{ env.os }}-${{ env.artifact_arch }}"
             
             if [ "${{ env.ui }}" = "true" ]; then
@@ -173,6 +183,8 @@ runs:
             
             if [ "${{ env.support }}" = "legacy" ]; then
                 artifact_name="${artifact_name}-legacy"
+            elif [ "${{ env.support }}" = "musl" ]; then
+                artifact_name="${artifact_name}-musl"
             fi
             
             echo "artifact_name=$artifact_name" >> $GITHUB_ENV
