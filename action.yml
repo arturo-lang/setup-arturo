@@ -120,8 +120,9 @@ runs:
                 build_arch="$detected_arch"
             fi
 
-            # Legacy support is all about the UI (WebKit 4.0)
-            if [ "$detected_ui" != "true" ]; then
+            # Legacy builds: for older systems (built against an older glibc
+            # &, with UI, WebKit 4.0) - only on Linux
+            if [ "$detected_os" != "linux" ]; then
                 detected_support="standard"
             fi
 
@@ -293,6 +294,11 @@ runs:
                 FULL_ARTIFACT_NAME="$NEW_NAME"
             else
                 FULL_ARTIFACT_NAME="$OLD_NAME"
+            fi
+
+            # (older releases have legacy builds only with UI: otherwise, the standard one)
+            if [ "${{ env.support }}" = "legacy" ] && ! echo "$RELEASE_JSON" | jq -e --arg n "${FULL_ARTIFACT_NAME}.zip" '[.assets[].name | select(. == $n)] | length > 0' > /dev/null; then
+                FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME%-legacy}"
             fi
             
             echo "artifact_name=$FULL_ARTIFACT_NAME" >> $GITHUB_OUTPUT
