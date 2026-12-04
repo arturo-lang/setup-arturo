@@ -530,7 +530,7 @@ runs:
         ##====================================
 
         - name: Install Nim (Linux/Web)
-          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'web') && env.support != 'legacy'
+          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'web') && env.support == 'standard'
           run: |
             /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
             echo >> /home/runner/.bashrc
@@ -583,7 +583,7 @@ runs:
         ##====================================
         
         - name: Build Arturo (Linux/macOS/Web)
-          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web') && env.support != 'legacy'
+          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web') && env.support == 'standard'
           run: |
             cd arturo-src
             # (--ui/--web, or --mode for older Arturo versions)
@@ -634,6 +634,41 @@ runs:
             mkdir -p $HOME/.arturo/bin
             cp -r arturo-legacy-bin/. $HOME/.arturo/bin/
             rm -rf arturo-legacy-bin arturo-src
+
+            echo "$HOME/.arturo/bin" >> $GITHUB_PATH
+            echo "arturoDistPath=$HOME/.arturo/bin" >> $GITHUB_ENV
+          shell: bash
+
+        # musl builds: fully static, inside an Alpine container
+        # (no dependencies at all - but no FFI either)
+        - name: Build Arturo (Linux, musl)
+          if: inputs.do == 'compile' && env.os == 'linux' && env.support == 'musl'
+          run: |
+            flags="--musl --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}"
+
+            docker run --rm -i -v "$PWD:/work" -e FLAGS="$flags" -e OWNER="$(id -u):$(id -g)" alpine:3.22 sh -e <<'EOF'
+                apk add --no-cache -q bash git gcc g++ musl-dev linux-headers make curl tar xz file
+                git config --global --add safe.directory '*'
+
+                curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz | tar xJ -C /opt
+                (cd /opt/nim-2.4.2 && sh build.sh > /dev/null)
+                export PATH="/opt/nim-2.4.2/bin:$PATH"
+
+                cd /work/arturo-src
+                nim -v | head -1
+                ./build.nims --install $FLAGS
+
+                file $HOME/.arturo/bin/arturo
+                mkdir -p /work/arturo-musl-bin
+                cp -r $HOME/.arturo/bin/. /work/arturo-musl-bin/
+
+                # (everything in there would belong to root, otherwise)
+                chown -R "$OWNER" /work/arturo-src /work/arturo-musl-bin
+            EOF
+
+            mkdir -p $HOME/.arturo/bin
+            cp -r arturo-musl-bin/. $HOME/.arturo/bin/
+            rm -rf arturo-musl-bin arturo-src
 
             echo "$HOME/.arturo/bin" >> $GITHUB_PATH
             echo "arturoDistPath=$HOME/.arturo/bin" >> $GITHUB_ENV
