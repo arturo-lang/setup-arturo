@@ -188,7 +188,7 @@ jobs:
 
 > [!NOTE] 
 > ### Legacy Support
-> For older Ubuntu runners (< 24.04), the action automatically detects and uses the legacy builds: built against an older glibc (2.28) and - for builds with UI - WebKit 4.0 instead of 4.1. You can also explicitly set `support: legacy` to force this behavior (on Linux). When fetching from a release that has no such build without UI, the standard one is used.
+> For older Ubuntu runners (< 24.04), the action automatically detects and uses the legacy builds: built against an older glibc (2.28) and - for builds with UI - WebKit 4.0 instead of 4.1. You can also explicitly set `support: legacy` to force this behavior (on Linux). When fetching from a release that has no such build without UI, the standard one is used. When compiling, they are built inside an AlmaLinux 8 container (with Docker: available on GitHub-hosted Linux runners).
 
 ---
 
