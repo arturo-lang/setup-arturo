@@ -295,6 +295,7 @@ runs:
             NEW_NAME="$FULL_ARTIFACT_NAME"
             [ "${{ env.ui }}" = "true" ] && NEW_NAME="${NEW_NAME}-ui"
             [ "${{ env.support }}" = "legacy" ] && NEW_NAME="${NEW_NAME}-legacy"
+            [ "${{ env.support }}" = "musl" ] && NEW_NAME="${NEW_NAME}-musl"
 
             # Older releases: nothing for full builds, -mini for the rest
             OLD_NAME="$FULL_ARTIFACT_NAME"
@@ -311,6 +312,12 @@ runs:
             # (older releases have legacy builds only with UI: otherwise, the standard one)
             if [ "${{ env.support }}" = "legacy" ] && ! echo "$RELEASE_JSON" | jq -e --arg n "${FULL_ARTIFACT_NAME}.zip" '[.assets[].name | select(. == $n)] | length > 0' > /dev/null; then
                 FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME%-legacy}"
+            fi
+
+            # (musl builds: there's nothing else to fall back to - older releases don't have them)
+            if [ "${{ env.support }}" = "musl" ] && ! echo "$RELEASE_JSON" | jq -e --arg n "${FULL_ARTIFACT_NAME}.zip" '[.assets[].name | select(. == $n)] | length > 0' > /dev/null; then
+                echo "ERROR: $LATEST_RELEASE has no musl build (${FULL_ARTIFACT_NAME}.zip)"
+                exit 1
             fi
             
             echo "artifact_name=$FULL_ARTIFACT_NAME" >> $GITHUB_OUTPUT
