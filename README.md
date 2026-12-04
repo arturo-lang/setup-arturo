@@ -146,7 +146,7 @@ jobs:
 | `ui` | `true`, `false` | `false` | With UI (`webview`, dialogs, clipboard) or without - see below |
 | `os` | `linux`, `windows`, `macos`, `freebsd`, `web` | auto-detect | Target platform |
 | `arch` | `amd64`, `arm64`, `js` | auto-detect | Target architecture |
-| `support` | `standard`, `legacy` | auto-detect | For older Linux systems (older glibc &, with UI, WebKit 4.0) |
+| `support` | `standard`, `legacy`, `musl` | auto-detect | For older Linux systems (older glibc &, with UI, WebKit 4.0) - or fully static builds, with musl (Linux only, without UI) |
 | `src` | branch/tag/commit | latest | Specific Arturo version (compile mode) |
 | `metadata` | string | - | Build metadata (compile mode) |
 | `create_artifact` | `true`, `false` | `false` | Upload build artifact |
@@ -189,6 +189,9 @@ jobs:
 > [!NOTE] 
 > ### Legacy Support
 > For older Ubuntu runners (< 24.04), the action automatically detects and uses the legacy builds: built against an older glibc (2.28) and - for builds with UI - WebKit 4.0 instead of 4.1. You can also explicitly set `support: legacy` to force this behavior (on Linux). When fetching from a release that has no such build without UI, the standard one is used. When compiling, they are built inside an AlmaLinux 8 container (with Docker: available on GitHub-hosted Linux runners).
+
+> [!TIP]
+> With `support: musl`, you get the fully static (musl) builds: no dependencies at all, they run on any Linux - glibc-based or not (e.g. Alpine) - but without UI or FFI. When compiling, they are built inside an Alpine container (with Docker: available on GitHub-hosted Linux runners). When fetching, the release has to have them (0.11.0 onward).
 
 ---
 
