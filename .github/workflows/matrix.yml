@@ -31,10 +31,12 @@ jobs:
                     - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: compile}
                     - {os: linux,   arch: amd64,                   support: legacy,          do: compile}
                     - {os: linux,   arch: amd64,                                             do: compile}
+                    - {os: linux,   arch: amd64,                   support: musl,            do: compile}
                     - {os: linux,   arch: arm64,     ui: true,                               do: compile}
                     - {os: linux,   arch: arm64,     ui: true,     support: legacy,          do: compile}
                     - {os: linux,   arch: arm64,                   support: legacy,          do: compile}
                     - {os: linux,   arch: arm64,                                             do: compile}
+                    - {os: linux,   arch: arm64,                   support: musl,            do: compile}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: compile}
                     - {os: freebsd, arch: amd64,                                             do: compile}
                     - {os: freebsd, arch: arm64,     ui: true,                               do: compile}

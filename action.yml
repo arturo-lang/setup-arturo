@@ -24,7 +24,7 @@ inputs:
         description: 'Target OS (linux, windows, macos, freebsd, web, wasi)'
         default: 'linux'
     support:
-        description: 'Build support level (empty=standard, legacy=older systems)'
+        description: 'Build support level (empty=standard, legacy=older systems, musl=fully static - Linux only, without UI)'
         default: 'standard'
     create_artifact:
         description: 'Whether to create and upload artifact'
@@ -131,6 +131,16 @@ runs:
             if [ "$detected_os" != "linux" ]; then
                 detected_support="standard"
             fi
+            case "$detected_support" in
+                standard|legacy|musl) ;;
+                *) echo "ERROR: support has to be standard, legacy or musl (got: $detected_support)"; exit 1;;
+            esac
+
+            # musl builds: fully static (& no FFI) - so, no UI there either
+            if [ "$detected_support" = "musl" ] && [ "$detected_ui" = "true" ]; then
+                echo "ERROR: musl builds can't have UI"
+                exit 1
+            fi
 
             # What older Arturo versions call it: the build mode (for their
             # build.nims & release assets) - full with UI, mini without
@@ -170,7 +180,7 @@ runs:
                 artifact_base="arturo-nightly"
             fi
             
-            # e.g. arturo-0.10.1-linux-amd64, arturo-0.10.1-linux-amd64-ui(-legacy)
+            # e.g. arturo-0.10.1-linux-amd64, arturo-0.10.1-linux-amd64-ui(-legacy), arturo-0.10.1-linux-amd64-musl
             artifact_name="${artifact_base}-${{ env.os }}-${{ env.artifact_arch }}"
             
             if [ "${{ env.ui }}" = "true" ]; then
@@ -179,6 +189,8 @@ runs:
             
             if [ "${{ env.support }}" = "legacy" ]; then
                 artifact_name="${artifact_name}-legacy"
+            elif [ "${{ env.support }}" = "musl" ]; then
+                artifact_name="${artifact_name}-musl"
             fi
             
             echo "artifact_name=$artifact_name" >> $GITHUB_ENV
@@ -289,6 +301,7 @@ runs:
             NEW_NAME="$FULL_ARTIFACT_NAME"
             [ "${{ env.ui }}" = "true" ] && NEW_NAME="${NEW_NAME}-ui"
             [ "${{ env.support }}" = "legacy" ] && NEW_NAME="${NEW_NAME}-legacy"
+            [ "${{ env.support }}" = "musl" ] && NEW_NAME="${NEW_NAME}-musl"
 
             # Older releases: nothing for full builds, -mini for the rest
             OLD_NAME="$FULL_ARTIFACT_NAME"
@@ -305,6 +318,12 @@ runs:
             # (older releases have legacy builds only with UI: otherwise, the standard one)
             if [ "${{ env.support }}" = "legacy" ] && ! echo "$RELEASE_JSON" | jq -e --arg n "${FULL_ARTIFACT_NAME}.zip" '[.assets[].name | select(. == $n)] | length > 0' > /dev/null; then
                 FULL_ARTIFACT_NAME="${FULL_ARTIFACT_NAME%-legacy}"
+            fi
+
+            # (musl builds: there's nothing else to fall back to - older releases don't have them)
+            if [ "${{ env.support }}" = "musl" ] && ! echo "$RELEASE_JSON" | jq -e --arg n "${FULL_ARTIFACT_NAME}.zip" '[.assets[].name | select(. == $n)] | length > 0' > /dev/null; then
+                echo "ERROR: $LATEST_RELEASE has no musl build (${FULL_ARTIFACT_NAME}.zip)"
+                exit 1
             fi
             
             echo "artifact_name=$FULL_ARTIFACT_NAME" >> $GITHUB_OUTPUT
@@ -543,7 +562,7 @@ runs:
         ##====================================
 
         - name: Install Nim (Linux/Web/WASI)
-          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'web' || env.os == 'wasi') && env.support != 'legacy'
+          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'web' || env.os == 'wasi') && env.support == 'standard'
           run: |
             /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
             echo >> /home/runner/.bashrc
@@ -596,7 +615,7 @@ runs:
         ##====================================
         
         - name: Build Arturo (Linux/macOS/Web/WASI)
-          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web' || env.os == 'wasi') && env.support != 'legacy'
+          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web' || env.os == 'wasi') && env.support == 'standard'
           run: |
             cd arturo-src
             if [ "${{ env.os }}" = "wasi" ]; then
@@ -659,6 +678,41 @@ runs:
             mkdir -p $HOME/.arturo/bin
             cp -r arturo-legacy-bin/. $HOME/.arturo/bin/
             rm -rf arturo-legacy-bin arturo-src
+
+            echo "$HOME/.arturo/bin" >> $GITHUB_PATH
+            echo "arturoDistPath=$HOME/.arturo/bin" >> $GITHUB_ENV
+          shell: bash
+
+        # musl builds: fully static, inside an Alpine container
+        # (no dependencies at all - but no FFI either)
+        - name: Build Arturo (Linux, musl)
+          if: inputs.do == 'compile' && env.os == 'linux' && env.support == 'musl'
+          run: |
+            flags="--musl --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}"
+
+            docker run --rm -i -v "$PWD:/work" -e FLAGS="$flags" -e OWNER="$(id -u):$(id -g)" alpine:3.22 sh -e <<'EOF'
+                apk add --no-cache -q bash git gcc g++ musl-dev linux-headers make curl tar xz file
+                git config --global --add safe.directory '*'
+
+                curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz | tar xJ -C /opt
+                (cd /opt/nim-2.4.2 && sh build.sh > /dev/null)
+                export PATH="/opt/nim-2.4.2/bin:$PATH"
+
+                cd /work/arturo-src
+                nim -v | head -1
+                ./build.nims --install $FLAGS
+
+                file $HOME/.arturo/bin/arturo
+                mkdir -p /work/arturo-musl-bin
+                cp -r $HOME/.arturo/bin/. /work/arturo-musl-bin/
+
+                # (everything in there would belong to root, otherwise)
+                chown -R "$OWNER" /work/arturo-src /work/arturo-musl-bin
+            EOF
+
+            mkdir -p $HOME/.arturo/bin
+            cp -r arturo-musl-bin/. $HOME/.arturo/bin/
+            rm -rf arturo-musl-bin arturo-src
 
             echo "$HOME/.arturo/bin" >> $GITHUB_PATH
             echo "arturoDistPath=$HOME/.arturo/bin" >> $GITHUB_ENV
