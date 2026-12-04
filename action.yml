@@ -511,7 +511,7 @@ runs:
         ##====================================
 
         - name: Install Nim (Linux/Web)
-          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'web')
+          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'web') && env.support != 'legacy'
           run: |
             /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
             echo >> /home/runner/.bashrc
@@ -564,7 +564,7 @@ runs:
         ##====================================
         
         - name: Build Arturo (Linux/macOS/Web)
-          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web')
+          if: inputs.do == 'compile' && (env.os == 'linux' || env.os == 'macos' || env.os == 'web') && env.support != 'legacy'
           run: |
             cd arturo-src
             # (--ui/--web, or --mode for older Arturo versions)
@@ -575,6 +575,49 @@ runs:
             
             cd ..
             rm -rf arturo-src
+          shell: bash
+
+        # Legacy builds: inside an AlmaLinux 8 container, so that they're
+        # built against an older glibc (2.28) - & WebKitGTK 4.0
+        # (no runner is that old: the oldest one, Ubuntu 22.04, comes with 2.35)
+        - name: Build Arturo (Linux, legacy)
+          if: inputs.do == 'compile' && env.os == 'linux' && env.support == 'legacy'
+          run: |
+            # (--ui, or --mode for older Arturo versions)
+            flags="$(grep -q 'hasFlag("ui")' arturo-src/build.nims && echo "${{ env.ui == 'true' && '--ui' || '' }}" || echo "--mode ${{ env.variant }}") --arch ${{ env.arch }} --log${{ env.release == 'true' && ' --release' || '' }}${{ env.pgo == 'true' && ' --pgo' || '' }}"
+
+            docker run --rm -i -v "$PWD:/work" -e UI="${{ env.ui }}" -e FLAGS="$flags" -e OWNER="$(id -u):$(id -g)" almalinux:8 bash -e <<'EOF'
+                dnf install -y -q gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ make git tar xz file which findutils procps-ng binutils
+                if [ "$UI" = "true" ]; then
+                    dnf install -y -q pkgconf-pkg-config gtk3-devel webkit2gtk3-devel
+                fi
+                export PATH="/opt/rh/gcc-toolset-13/root/usr/bin:$PATH"
+                git config --global --add safe.directory '*'
+
+                # (Nim's own binaries need a newer glibc: so, from source)
+                curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz | tar xJ -C /opt
+                (cd /opt/nim-2.4.2 && sh build.sh > /dev/null)
+                export PATH="/opt/nim-2.4.2/bin:$PATH"
+
+                cd /work/arturo-src
+                gcc --version | head -1
+                nim -v | head -1
+                ./build.nims --install $FLAGS
+
+                echo "needs: $(objdump -T $HOME/.arturo/bin/arturo | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
+                mkdir -p /work/arturo-legacy-bin
+                cp -r $HOME/.arturo/bin/. /work/arturo-legacy-bin/
+
+                # (everything in there would belong to root, otherwise)
+                chown -R "$OWNER" /work/arturo-src /work/arturo-legacy-bin
+            EOF
+
+            mkdir -p $HOME/.arturo/bin
+            cp -r arturo-legacy-bin/. $HOME/.arturo/bin/
+            rm -rf arturo-legacy-bin arturo-src
+
+            echo "$HOME/.arturo/bin" >> $GITHUB_PATH
+            echo "arturoDistPath=$HOME/.arturo/bin" >> $GITHUB_ENV
           shell: bash
 
         - name: Build Arturo (Windows)
