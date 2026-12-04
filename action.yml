@@ -120,8 +120,8 @@ runs:
                 build_arch="$detected_arch"
             fi
 
-            # Legacy builds: for older systems (built on the oldest runners
-            # available, i.e. against an older glibc) - only on Linux
+            # Legacy builds: for older systems (built against an older glibc
+            # &, with UI, WebKit 4.0) - only on Linux
             if [ "$detected_os" != "linux" ]; then
                 detected_support="standard"
             fi
