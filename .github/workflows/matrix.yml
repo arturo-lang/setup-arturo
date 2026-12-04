@@ -50,6 +50,7 @@ jobs:
                     - {os: windows, arch: arm64,     ui: true,                               do: compile}
                     - {os: windows, arch: arm64,                                             do: compile}
                     - {os: web,     arch: js,                                                do: compile}
+                    - {os: wasi,    arch: wasm32,                                            do: compile}
 
                     - {os: linux,   arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: linux,   arch: amd64,     ui: true,     support: legacy,          do: fetch,       from: latest}
@@ -102,6 +103,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 ui: ${{ matrix.ui }}
                 support: ${{ matrix.support }}
+                src: ${{ matrix.os == 'wasi' && 'wasi-build' || '' }}
 
             - name: Verify installation
               run: |
