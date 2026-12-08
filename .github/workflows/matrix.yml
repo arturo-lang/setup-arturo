@@ -59,6 +59,7 @@ jobs:
                     - {os: linux,   arch: arm64,                                             do: fetch,       from: latest}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest}
+                    - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest,    freebsd_cache: true}
                     - {os: macos,   arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: macos,   arch: amd64,                                             do: fetch,       from: latest}
                     - {os: macos,   arch: arm64,     ui: true,                               do: fetch,       from: latest}
@@ -102,6 +103,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 ui: ${{ matrix.ui }}
                 support: ${{ matrix.support }}
+                freebsd_cache: ${{ matrix.freebsd_cache || 'false' }}
 
             - name: Verify installation
               run: |
