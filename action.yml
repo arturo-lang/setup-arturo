@@ -50,6 +50,9 @@ inputs:
     timezone:
         description: 'Time zone to set the runner to (GitHub-hosted runners only; empty = leave it as is)'
         default: 'UTC'
+    freebsd_cache:
+        description: 'Cache the FreeBSD VM image once its dependencies are installed, so that later runs skip that part (FreeBSD only; the image is stored in the caller repository cache)'
+        default: 'false'
  
 runs:
     using: "composite"
@@ -403,6 +406,7 @@ runs:
             usesh: true
             sync: rsync
             copyback: true
+            cache-after-prepare: ${{ inputs.freebsd_cache }}
             prepare: |
               pkg update -f
 
