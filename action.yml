@@ -596,6 +596,15 @@ runs:
             rm -rf arturo-src
           shell: bash
 
+        # Ad-hoc sign macOS builds: arm64 ones already come linker-signed
+        # (they wouldn't run otherwise), amd64 ones not signed at all
+        - name: Ad-hoc sign (macOS)
+          if: inputs.do == 'compile' && env.os == 'macos'
+          run: |
+            codesign --force --sign - "${{ env.arturoDistPath }}/arturo"
+            codesign --verify --verbose "${{ env.arturoDistPath }}/arturo"
+          shell: bash
+
         # Legacy builds: inside an AlmaLinux 8 container, so that they're
         # built against an older glibc (2.28) - & WebKitGTK 4.0
         # (no runner is that old: the oldest one, Ubuntu 22.04, comes with 2.35)
