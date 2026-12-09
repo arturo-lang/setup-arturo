@@ -104,7 +104,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 ui: ${{ matrix.ui }}
                 support: ${{ matrix.support }}
-                cache: ${{ matrix.cache || 'false' }}
+                cache: ${{ matrix.cache || (matrix.os == 'freebsd' && 'false' || 'weekly') }}
 
             - name: Verify installation
               run: |
