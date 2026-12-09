@@ -52,7 +52,7 @@ inputs:
         default: 'UTC'
     freebsd_cache:
         description: 'Cache the FreeBSD VM image once its dependencies are installed, so that later runs skip that part - refreshed daily, weekly or monthly (false, daily, weekly, monthly; true = weekly; FreeBSD only; the image is stored in the caller repository cache)'
-        default: 'false'
+        default: 'weekly'
  
 runs:
     using: "composite"
