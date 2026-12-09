@@ -50,6 +50,9 @@ inputs:
     timezone:
         description: 'Time zone to set the runner to (GitHub-hosted runners only; empty = leave it as is)'
         default: 'UTC'
+    cache:
+        description: 'Cache what takes long to set up: the FreeBSD VM image (once its dependencies are installed - refreshed daily, weekly or monthly) & the MSYS2 packages on Windows (false, daily, weekly, monthly; true = weekly; stored in the caller repository cache)'
+        default: 'weekly'
  
 runs:
     using: "composite"
@@ -161,6 +164,18 @@ runs:
             else
                 echo "pgo=false" >> $GITHUB_ENV
             fi
+
+            # caching: for FreeBSD, the VM image is refreshed daily, weekly or monthly
+            # (the period goes into the cache key, so a new image is prepared
+            # with up-to-date packages - & the old one expires on its own)
+            case "${{ inputs.cache }}" in
+                false|"") cache=false; cache_period="" ;;
+                daily)   cache=true;  cache_period=$(date -u +%Y-%m-%d) ;;
+                monthly) cache=true;  cache_period=$(date -u +%Y-%m) ;;
+                *)       cache=true;  cache_period=$(date -u +%G-W%V) ;;
+            esac
+            echo "cache=$cache" >> $GITHUB_ENV
+            echo "cache_period=$cache_period" >> $GITHUB_ENV
 
             # MSYS2 environment (Windows only)
             if [ "$detected_os" = "windows" ] && [ "$build_arch" = "arm64" ]; then
@@ -435,7 +450,9 @@ runs:
             usesh: true
             sync: rsync
             copyback: true
+            cache-after-prepare: ${{ env.cache }}
             prepare: |
+              # image period: ${{ env.cache_period }}
               pkg update -f
 
               pkg install -y wget curl bash ca_root_nss jq
@@ -502,7 +519,7 @@ runs:
           with:
             msystem: ${{ env.msys_system }}
             update: true
-            cache: true
+            cache: ${{ env.cache }}
             suppress-deprecation-warnings: msystem-mingw64
             install: >-
               git
@@ -638,6 +655,15 @@ runs:
             
             cd ..
             rm -rf arturo-src
+          shell: bash
+
+        # Ad-hoc sign macOS builds: arm64 ones already come linker-signed
+        # (they wouldn't run otherwise), amd64 ones not signed at all
+        - name: Ad-hoc sign (macOS)
+          if: inputs.do == 'compile' && env.os == 'macos'
+          run: |
+            codesign --force --sign - "${{ env.arturoDistPath }}/arturo"
+            codesign --verify --verbose "${{ env.arturoDistPath }}/arturo"
           shell: bash
 
         # Legacy builds: inside an AlmaLinux 8 container, so that they're
