@@ -39,6 +39,7 @@ jobs:
                     - {os: linux,   arch: arm64,                   support: musl,            do: compile}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: compile}
                     - {os: freebsd, arch: amd64,                                             do: compile}
+                    - {os: freebsd, arch: amd64,                                             do: compile,                      freebsd_cache: weekly}
                     - {os: freebsd, arch: arm64,     ui: true,                               do: compile}
                     - {os: freebsd, arch: arm64,                                             do: compile}
                     - {os: macos,   arch: amd64,     ui: true,                               do: compile}
@@ -59,7 +60,7 @@ jobs:
                     - {os: linux,   arch: arm64,                                             do: fetch,       from: latest}
                     - {os: freebsd, arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest}
-                    - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest,    freebsd_cache: true}
+                    - {os: freebsd, arch: amd64,                                             do: fetch,       from: latest,    freebsd_cache: weekly}
                     - {os: macos,   arch: amd64,     ui: true,                               do: fetch,       from: latest}
                     - {os: macos,   arch: amd64,                                             do: fetch,       from: latest}
                     - {os: macos,   arch: arm64,     ui: true,                               do: fetch,       from: latest}
