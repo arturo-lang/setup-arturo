@@ -52,7 +52,7 @@ inputs:
         default: 'UTC'
     cache:
         description: 'Cache what takes long to set up: the FreeBSD VM image (once its dependencies are installed - refreshed daily, weekly or monthly) & the MSYS2 packages on Windows (false, daily, weekly, monthly; true = weekly; stored in the caller repository cache)'
-        default: 'false'
+        default: 'weekly'
  
 runs:
     using: "composite"
