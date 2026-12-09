@@ -144,8 +144,8 @@ jobs:
 | `do` | `fetch`, `compile` | `fetch` | Fetch release or compile from source |
 | `from` | `latest`, `stable` | `stable` | Source repository for fetch mode (`latest` = nightly builds) |
 | `ui` | `true`, `false` | `false` | With UI (`webview`, dialogs, clipboard) or without - see below |
-| `os` | `linux`, `windows`, `macos`, `freebsd`, `web` | auto-detect | Target platform |
-| `arch` | `amd64`, `arm64`, `js` | auto-detect | Target architecture |
+| `os` | `linux`, `windows`, `macos`, `freebsd`, `web`, `wasi` | auto-detect | Target platform |
+| `arch` | `amd64`, `arm64`, `js`, `wasm32` | auto-detect | Target architecture |
 | `support` | `standard`, `legacy`, `musl` | auto-detect | For older Linux systems (older glibc &, with UI, WebKit 4.0) - or fully static builds, with musl (Linux only, without UI) |
 | `src` | branch/tag/commit | latest | Specific Arturo version (compile mode) |
 | `metadata` | string | - | Build metadata (compile mode) |
@@ -168,12 +168,23 @@ jobs:
 | FreeBSD | amd64 | with, without | ✅ | ✅ | ubuntu-latest (via VM) |
 | FreeBSD | arm64 | with, without | ❌ | ✅ | ubuntu-latest (via VM, emulated - slow) |
 | Web | js | without | ✅ | ✅ | ubuntu-latest |
+| WASI | wasm32 | without | ❌ | ✅ | ubuntu-latest |
 
 > [!NOTE]
 > ### With UI, or without
 > By default, you get Arturo without anything UI-related (`webview`, dialogs & clipboard) - and with everything else: a single binary, with no dependencies at all.
 >
 > With `ui: true`, you get the UI features too - along with what they need: GTK/WebKit on Linux & FreeBSD (installed by the action), WebView2 on Windows (already there), WebKit on macOS (already there).
+
+> [!NOTE]
+> ### WASI builds
+> `os: wasi` (or `arch: wasm32`) builds Arturo as a WebAssembly binary (`arturo.wasm`), for WASI runtimes - outside the browser. It's always without UI, with 32-bit integers; and there are no processes, networking or signals. The action installs [wasmtime](https://wasmtime.dev) to run it with, e.g.:
+>
+> ```bash
+> wasmtime run --dir /::/ --env HOME --env PWD ~/.arturo/bin/arturo.wasm script.art
+> ```
+>
+> For now, it's available in compile mode only (`do: compile`).
 
 > [!NOTE]
 > ### Windows on ARM
