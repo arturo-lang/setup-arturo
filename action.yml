@@ -50,8 +50,8 @@ inputs:
     timezone:
         description: 'Time zone to set the runner to (GitHub-hosted runners only; empty = leave it as is)'
         default: 'UTC'
-    freebsd_cache:
-        description: 'Cache the FreeBSD VM image once its dependencies are installed, so that later runs skip that part - refreshed daily, weekly or monthly (false, daily, weekly, monthly; true = weekly; FreeBSD only; the image is stored in the caller repository cache)'
+    cache:
+        description: 'Cache what takes long to set up: the FreeBSD VM image (once its dependencies are installed - refreshed daily, weekly or monthly) & the MSYS2 packages on Windows (false, daily, weekly, monthly; true = weekly; stored in the caller repository cache)'
         default: 'false'
  
 runs:
@@ -159,17 +159,17 @@ runs:
                 echo "pgo=false" >> $GITHUB_ENV
             fi
 
-            # FreeBSD VM image cache: refreshed daily, weekly or monthly
+            # caching: for FreeBSD, the VM image is refreshed daily, weekly or monthly
             # (the period goes into the cache key, so a new image is prepared
             # with up-to-date packages - & the old one expires on its own)
-            case "${{ inputs.freebsd_cache }}" in
-                false|"") freebsd_cache=false; freebsd_cache_period="" ;;
-                daily)   freebsd_cache=true;  freebsd_cache_period=$(date -u +%Y-%m-%d) ;;
-                monthly) freebsd_cache=true;  freebsd_cache_period=$(date -u +%Y-%m) ;;
-                *)       freebsd_cache=true;  freebsd_cache_period=$(date -u +%G-W%V) ;;
+            case "${{ inputs.cache }}" in
+                false|"") cache=false; cache_period="" ;;
+                daily)   cache=true;  cache_period=$(date -u +%Y-%m-%d) ;;
+                monthly) cache=true;  cache_period=$(date -u +%Y-%m) ;;
+                *)       cache=true;  cache_period=$(date -u +%G-W%V) ;;
             esac
-            echo "freebsd_cache=$freebsd_cache" >> $GITHUB_ENV
-            echo "freebsd_cache_period=$freebsd_cache_period" >> $GITHUB_ENV
+            echo "cache=$cache" >> $GITHUB_ENV
+            echo "cache_period=$cache_period" >> $GITHUB_ENV
 
             # MSYS2 environment (Windows only)
             if [ "$detected_os" = "windows" ] && [ "$build_arch" = "arm64" ]; then
@@ -418,9 +418,9 @@ runs:
             usesh: true
             sync: rsync
             copyback: true
-            cache-after-prepare: ${{ env.freebsd_cache }}
+            cache-after-prepare: ${{ env.cache }}
             prepare: |
-              # image period: ${{ env.freebsd_cache_period }}
+              # image period: ${{ env.cache_period }}
               pkg update -f
 
               pkg install -y wget curl bash ca_root_nss jq

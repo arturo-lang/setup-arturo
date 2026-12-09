@@ -155,7 +155,7 @@ jobs:
 | `release` | `true`, `false` | `false` | It's an official release (compile mode only) |
 | `pgo` | `true`, `false` | `false` | Build with profile-guided optimization: slower build, faster binary (compile mode only) |
 | `timezone` | time zone name, or empty | `UTC` | Time zone to set the runner to - GitHub-hosted runners only (empty = leave it as is) |
-| `freebsd_cache` | `daily`, `weekly`, `monthly`, `true` (= `weekly`), `false` | `false` | Cache the FreeBSD VM image once its dependencies are installed, so that later runs skip that part; a fresh one (with up-to-date packages) is prepared every day, week or month - FreeBSD only (that first run is slower, & the image is stored in your repository's cache: ~1-2.5 GB) |
+| `cache` | `daily`, `weekly`, `monthly`, `true` (= `weekly`), `false` | `false` | Cache what takes long to set up: the FreeBSD VM image once its dependencies are installed (a fresh one, with up-to-date packages, is prepared every day, week or month: that first run is slower, & it takes ~1-2.5 GB of your repository's cache) |
 
 ## Supported Platforms
 
